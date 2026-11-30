@@ -8,14 +8,13 @@ from uuid import UUID
 import redis.asyncio as aioredis
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
-
 from src.core.config import settings
 from src.domain.enums.task_status import TaskStatus
 from src.infrastructure.repositories.pg_task_repository import PostgreSQLTaskRepository
 import time
 from src.infrastructure.logging_config import setup_logging, task_id_var, worker_id_var, request_id_var
 logger = logging.getLogger(__name__)
-
+from src.infrastructure.metrics import TASKS_COMPLETED, TASKS_RETRIED, TASKS_DEAD_LETTERED, TASK_DURATION
 QUEUE_NAME = "task_queue"
 MAX_RETRIES = 3
 DEAD_LETTER_QUEUE="dead_letter_queue"
@@ -32,67 +31,70 @@ engine = create_async_engine(DATABASE_URL)
 AsyncSessionLocal = sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 
-async def process_task(task_id: str,redis):
+async def process_task(task_id: str, redis):
     task_id_var.set(task_id)
     async with AsyncSessionLocal() as session:
         repository = PostgreSQLTaskRepository(session)
 
         task = await repository.get_by_id(UUID(task_id))
         if not task:
-            logger.warning(f"Task bulunamadı: {task_id}")
+            logger.warning("Task bulunamadı")
             return
         request_id_var.set(task.request_id)
-        if task.status not in (TaskStatus.PENDING,TaskStatus.RETRYING):
-            logger.warning(f"Task zaten işleniyor veya bitmiş: {task_id}")
+
+        if task.status not in (TaskStatus.PENDING, TaskStatus.RETRYING):
+            logger.warning("Task zaten işleniyor veya bitmiş")
             return
         claimed = await repository.claim_task(task.id)
         if not claimed:
-            logger.warning(f"Task başka worker tarafından alındı: {task_id}")
+            logger.warning("Task başka worker tarafından alındı")
             return
 
         task.status = TaskStatus.RUNNING
         logger.info(f"İşleniyor: {task.title}")
 
-
         try:
-            # Asıl iş buraya gelecek
             start_time = time.time()
+            # Asıl iş buraya gelecek
             await asyncio.sleep(2)
             if task.payload and task.payload.get("fail"):
                 raise Exception("Simüle edilmiş hata")
 
-            finished=await repository.finish_task(task.id,TaskStatus.SUCCESS.value)
+            finished = await repository.finish_task(task.id, TaskStatus.SUCCESS.value)
             if not finished:
-                logger.warning(f"Task{task.id}success yazılırken iptal edilmiş")
+                logger.warning("Task işlenirken iptal edildi, sonuç yazılmadı")
                 return
             logger.info(
-                "task tamamlandı",
+                "Task tamamlandı",
                 extra={
                     "duration_ms": int((time.time() - start_time) * 1000),
                     "retry_count": task.retry_count,
                 },
-
             )
-        except Exception as e:
+            TASKS_COMPLETED.inc()
+            TASK_DURATION.observe(time.time() - start_time)
+
+        except Exception:
             logger.exception("Task işlenirken hata")
             if task.retry_count < MAX_RETRIES:
                 task.retry_count += 1
-                updated=await repository.mark_retrying(task.id,task.retry_count)
+                updated = await repository.mark_retrying(task.id, task.retry_count)
                 if not updated:
-                    logger.warning(f"Task{task.id}retry sırasında iptal edilmiş, kuyruğa eklenmedi")
+                    logger.warning("Task retry sırasında iptal edilmiş, kuyruğa eklenmedi")
                     return
-                delay=2**task.retry_count
+                delay = 2 ** task.retry_count
                 score = time.time() + delay
-                await redis.zadd("retry_queue", {task_id: score}) 
+                await redis.zadd("retry_queue", {task_id: score})
                 logger.info(f"Tekrar deniyor ({task.retry_count}/{MAX_RETRIES})")
+                TASKS_RETRIED.inc()
             else:
-                updated=await repository.finish_task(task.id,TaskStatus.FAILED.value)
+                updated = await repository.finish_task(task.id, TaskStatus.FAILED.value)
                 if not updated:
-                    logger.warning(f"Task{task.id} failed yazılırken iptal edilmiş")
+                    logger.warning("Task failed yazılırken iptal edilmiş")
                     return
-                await redis.rpush(DEAD_LETTER_QUEUE,task_id)
-                logger.error(f"Başarısız: {task_id}")
-
+                await redis.rpush(DEAD_LETTER_QUEUE, task_id)
+                logger.error("Task başarısız, dead-letter'a taşındı")
+                TASKS_DEAD_LETTERED.inc()
 async def recover_stuck_tasks(redis):
     async with AsyncSessionLocal() as session:
         repository = PostgreSQLTaskRepository(session)
