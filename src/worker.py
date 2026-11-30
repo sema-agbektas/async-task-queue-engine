@@ -14,8 +14,9 @@ from src.infrastructure.repositories.pg_task_repository import PostgreSQLTaskRep
 import time
 from src.infrastructure.logging_config import setup_logging, task_id_var, worker_id_var, request_id_var
 logger = logging.getLogger(__name__)
-from src.infrastructure.metrics import TASKS_COMPLETED, TASKS_RETRIED, TASKS_DEAD_LETTERED, TASK_DURATION
+from src.infrastructure.metrics import QUEUE_DEPTH, TASKS_COMPLETED, TASKS_RETRIED, TASKS_DEAD_LETTERED, TASK_DURATION,QUEUE_DEPTH
 from prometheus_client import start_http_server
+
 QUEUE_NAME = "task_queue"
 MAX_RETRIES = 3
 DEAD_LETTER_QUEUE="dead_letter_queue"
@@ -110,12 +111,22 @@ async def recover_stuck_tasks(redis):
             await redis.rpush(DEAD_LETTER_QUEUE,str(task_id))
             logger.error(f"Takılı task başarısız sayıldı:{task_id}")
 
+async def update_queue_metrics(redis):
+    while True:
+        try:
+            QUEUE_DEPTH.labels(queue="task_queue").set(await redis.llen(QUEUE_NAME))
+            QUEUE_DEPTH.labels(queue="retry_queue").set(await redis.zcard("retry_queue"))
+            QUEUE_DEPTH.labels(queue="dead_letter_queue").set(await redis.llen(DEAD_LETTER_QUEUE))
+        except Exception:
+            logger.exception("Kuyruk metriği güncellenemedi")
+        await asyncio.sleep(5)
 
 async def run_worker():
     setup_logging()
     start_http_server(9100)  # Prometheus metrics server'ı başlat
     worker_id_var.set(f"{socket.gethostname()}-{os.getpid()}")
     redis = await aioredis.from_url(settings.REDIS_URL)
+    asyncio.create_task(update_queue_metrics(redis))
     logger.info("Worker başladı, kuyruk dinleniyor...")
     last_recovery = 0
 
