@@ -10,6 +10,7 @@ import logging
 import time
 import uuid
 from src.infrastructure.logging_config import setup_logging, request_id_var
+from prometheus_client import make_asgi_app
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.redis = await aioredis.from_url(settings.REDIS_URL)
@@ -20,6 +21,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="SaaS Job & Task Engine", version="1.0.0", lifespan=lifespan)
 app.include_router(router)
 app.include_router(auth_router)
+app.mount("/metrics", make_asgi_app())
 @app.exception_handler(TaskNotFoundError)
 async def task_not_found_handler(request:Request,exc:TaskNotFoundError):
     return JSONResponse(status_code=404,content={"detail":str(exc)})

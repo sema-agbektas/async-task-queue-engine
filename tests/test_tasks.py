@@ -44,7 +44,7 @@ def test_app(mock_repo, mock_create_use_case,mock_user):
 @pytest.mark.asyncio
 async def test_create_task(test_app, mock_create_use_case):
     task = make_task(title="My Task")
-    mock_create_use_case.execute.return_value = task
+    mock_create_use_case.execute.return_value = (task, True)
 
     async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test") as client:
         response = await client.post(

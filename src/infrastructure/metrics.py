@@ -11,3 +11,4 @@ TASK_DURATION=Histogram(
 )
 
 QUEUE_DEPTH=Gauge("queue_depth","Current depth of the task queue",["queue"])
+TASKS_CREATED = Counter("tasks_created_total", "Oluşturulan task sayısı")
