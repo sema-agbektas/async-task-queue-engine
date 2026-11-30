@@ -33,3 +33,5 @@ services:
       - .env
     depends_on:
       - db
+    ports:
+      - "9100:9100"  # Prometheus metrics server için port
