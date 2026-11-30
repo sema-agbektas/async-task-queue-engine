@@ -35,3 +35,12 @@ services:
       - db
     ports:
       - "9100:9100"  # Prometheus metrics server için port
+
+  prometheus:
+    image: prom/prometheus
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    depends_on:
+      - worker
