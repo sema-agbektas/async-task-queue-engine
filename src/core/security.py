@@ -1,7 +1,6 @@
 import bcrypt
-from jose import jwt
+from jose import jwt, JWTError
 from datetime import datetime, timedelta, UTC
-from jose.exceptions import ExpiredSignatureError
 from src.core.config import settings
 
 SECRET_KEY = settings.SECRET_KEY
@@ -26,5 +25,5 @@ def decode_token(token: str) -> str:
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         return payload.get("sub")
-    except ExpiredSignatureError:
+    except JWTError:
         return None

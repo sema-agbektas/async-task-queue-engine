@@ -15,6 +15,7 @@ import time
 from src.infrastructure.logging_config import setup_logging, task_id_var, worker_id_var, request_id_var
 logger = logging.getLogger(__name__)
 from src.infrastructure.metrics import TASKS_COMPLETED, TASKS_RETRIED, TASKS_DEAD_LETTERED, TASK_DURATION
+from prometheus_client import start_http_server
 QUEUE_NAME = "task_queue"
 MAX_RETRIES = 3
 DEAD_LETTER_QUEUE="dead_letter_queue"
@@ -112,6 +113,7 @@ async def recover_stuck_tasks(redis):
 
 async def run_worker():
     setup_logging()
+    start_http_server(9100)  # Prometheus metrics server'ı başlat
     worker_id_var.set(f"{socket.gethostname()}-{os.getpid()}")
     redis = await aioredis.from_url(settings.REDIS_URL)
     logger.info("Worker başladı, kuyruk dinleniyor...")
