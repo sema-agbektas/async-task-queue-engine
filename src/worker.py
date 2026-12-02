@@ -26,6 +26,7 @@ from src.infrastructure.metrics import (
     TASKS_RETRIED,
 )
 from src.infrastructure.repositories.pg_task_repository import PostgreSQLTaskRepository
+
 logger = logging.getLogger(__name__)
 
 
