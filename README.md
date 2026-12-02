@@ -1,5 +1,5 @@
 # SaaS Job & Task Engine
-
+![CI](https://github.com/sema-agbektas/saas-job-task-engine/actions/workflows/ci.yml/badge.svg)
 A production-ready asynchronous task processing backend built with Clean Architecture principles.
 
 ## What It Does
