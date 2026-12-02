@@ -1,11 +1,12 @@
 from fastapi import Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer
+
+from src.application.use_cases.create_task import CreateTask
 from src.core.config import settings
+from src.core.security import decode_token
 from src.infrastructure.database.session import get_session
 from src.infrastructure.repositories.pg_task_repository import PostgreSQLTaskRepository
 from src.infrastructure.repositories.pg_user_repository import PostgreSQLUserRepository
-from src.application.use_cases.create_task import CreateTask
-from src.core.security import decode_token
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/login")
 

@@ -1,12 +1,15 @@
-from src.application.interfaces.task_repository import TaskRepository 
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy import select, update
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.application.interfaces.task_repository import TaskRepository
 from src.domain.entities.task import Task
 from src.infrastructure.database.models import TaskModel
-from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy import select, update
-from datetime import datetime,timezone,timedelta
+
+
 class PostgreSQLTaskRepository(TaskRepository):
     def __init__(self, session: AsyncSession):
         self.session = session
@@ -65,7 +68,7 @@ class PostgreSQLTaskRepository(TaskRepository):
         result = await self.session.execute(
             update(TaskModel)
             .where(TaskModel.id == task_id, TaskModel.status.in_(["pending", "retrying"]))
-            .values(status="running",started_at=datetime.now(timezone.utc))
+            .values(status="running",started_at=datetime.now(UTC))
         )
         await self.session.commit()
         return result.rowcount > 0
@@ -91,7 +94,7 @@ class PostgreSQLTaskRepository(TaskRepository):
       return result.rowcount > 0
 
     async def recover_stuck_tasks(self, timeout_seconds: int, max_retries: int) -> list[UUID]:
-        threshold = datetime.now(timezone.utc) - timedelta(seconds=timeout_seconds)
+        threshold = datetime.now(UTC) - timedelta(seconds=timeout_seconds)
         stmt = (
             update(TaskModel)
             .where(
@@ -107,7 +110,7 @@ class PostgreSQLTaskRepository(TaskRepository):
         return [row[0] for row in result.all()]
     
     async def fail_stuck_tasks(self, timeout_seconds: int, max_retries: int) -> list[UUID]:
-        threshold = datetime.now(timezone.utc) - timedelta(seconds=timeout_seconds)
+        threshold = datetime.now(UTC) - timedelta(seconds=timeout_seconds)
         stmt = (
             update(TaskModel)
             .where(

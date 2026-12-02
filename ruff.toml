@@ -1,0 +1,9 @@
+target-version = "py311"
+
+[lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP", "PIE", "BLE", "TRY", "C4"]
+ignore = [
+    "B008",   # FastAPI'nin Depends() yazımı, bilinçli
+    "TRY003", # Hata mesajlarını kısa tutuyoruz, ayrı sınıf gerekmiyor
+        "UP042",  # StrEnum'a geçiş davranış değiştirir, ayrı bir iş olarak yapılacak
+]

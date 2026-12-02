@@ -1,21 +1,34 @@
 import asyncio
 import logging
-import os 
+import os
 import socket
-from src.infrastructure.logging_config import setup_logging, task_id_var, worker_id_var
+import time
 from uuid import UUID
 
 import redis.asyncio as aioredis
+from prometheus_client import start_http_server
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
+
 from src.core.config import settings
 from src.domain.enums.task_status import TaskStatus
+from src.infrastructure.logging_config import (
+    request_id_var,
+    setup_logging,
+    task_id_var,
+    worker_id_var,
+)
+from src.infrastructure.metrics import (
+    QUEUE_DEPTH,
+    TASK_DURATION,
+    TASKS_COMPLETED,
+    TASKS_DEAD_LETTERED,
+    TASKS_RETRIED,
+)
 from src.infrastructure.repositories.pg_task_repository import PostgreSQLTaskRepository
-import time
-from src.infrastructure.logging_config import setup_logging, task_id_var, worker_id_var, request_id_var
 logger = logging.getLogger(__name__)
-from src.infrastructure.metrics import QUEUE_DEPTH, TASKS_COMPLETED, TASKS_RETRIED, TASKS_DEAD_LETTERED, TASK_DURATION,QUEUE_DEPTH
-from prometheus_client import start_http_server
+
+
 
 QUEUE_NAME = "task_queue"
 MAX_RETRIES = 3
@@ -60,7 +73,7 @@ async def process_task(task_id: str, redis):
             # Asıl iş buraya gelecek
             await asyncio.sleep(2)
             if task.payload and task.payload.get("fail"):
-                raise Exception("Simüle edilmiş hata")
+               raise RuntimeError("Simüle edilmiş hata")  # noqa: TRY301 - bilerek, hata dalını test etmek için
 
             finished = await repository.finish_task(task.id, TaskStatus.SUCCESS.value)
             if not finished:
@@ -95,7 +108,7 @@ async def process_task(task_id: str, redis):
                     logger.warning("Task failed yazılırken iptal edilmiş")
                     return
                 await redis.rpush(DEAD_LETTER_QUEUE, task_id)
-                logger.error("Task başarısız, dead-letter'a taşındı")
+                logger.error("Task başarısız, dead-letter'a taşındı")  # noqa: TRY400 - traceback yukarıda zaten loglandı
                 TASKS_DEAD_LETTERED.inc()
 async def recover_stuck_tasks(redis):
     async with AsyncSessionLocal() as session:
@@ -135,8 +148,8 @@ async def run_worker():
             if time.time() - last_recovery > RECOVERY_INTERVAL_SECONDS:
                 try:
                     await recover_stuck_tasks(redis)
-                except Exception as e:
-                    logger.error(f"Kurtarma hatası: {e}")
+                except Exception:
+                    logger.exception("Takılı task'lar kurtarılamadı")
                 last_recovery = time.time()
             now = time.time()
             due = await redis.zrangebyscore("retry_queue", 0, now)
@@ -150,8 +163,8 @@ async def run_worker():
                 _, task_id = result
                 await process_task(task_id.decode("utf-8"), redis)
 
-        except Exception as e:
-            logger.error(f"Worker hatası: {e}")
+        except Exception:
+            logger.exception("Worker döngüsünde hata")
             await asyncio.sleep(1)
 if __name__ == "__main__":
     asyncio.run(run_worker())

@@ -1,9 +1,12 @@
-import pytest
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
-from datetime import datetime, timedelta, timezone
+
+import pytest
+
 from src.domain.entities.task import Task
-from src.infrastructure.repositories.pg_task_repository import PostgreSQLTaskRepository
 from src.domain.enums.task_status import TaskStatus
+from src.infrastructure.repositories.pg_task_repository import PostgreSQLTaskRepository
+
 
 @pytest.mark.asyncio
 async def test_save_and_get_by_id(db_session):
@@ -58,7 +61,7 @@ async def test_recover_stuck_tasks_requeues_old_running_task(db_session):
         user_id=uuid4(),
         payload={},
         status=TaskStatus.RUNNING,
-        started_at=datetime.now(timezone.utc) - timedelta(minutes=10),
+        started_at=datetime.now(UTC) - timedelta(minutes=10),
     )
     await repo.save(task)
 
@@ -79,7 +82,7 @@ async def test_fail_stuck_tasks_marks_exhausted_task_failed(db_session):
         payload={},
         status=TaskStatus.RUNNING,
         retry_count=3,
-        started_at=datetime.now(timezone.utc) - timedelta(minutes=10),
+        started_at=datetime.now(UTC) - timedelta(minutes=10),
     )
     await repo.save(task)
 

@@ -1,16 +1,18 @@
-from dataclasses import dataclass,field
-from datetime import datetime,UTC
-from typing import Any,Dict
-from uuid import UUID,uuid4
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from typing import Any
+from uuid import UUID, uuid4
+
 from src.domain.enums.task_status import TaskStatus
-from typing import Optional
+
+
 @dataclass
 class Task:
     """task entiysi projedeki iş birimlerini temsil eder"""
     
     title: str #görevin kısa başlığı
     user_id:UUID #görevi oluşturan kullanıcının benzersiz kimliği
-    payload:Dict[str,Any] #görevle ilgili teknik detaylar
+    payload:dict[str,Any] #görevle ilgili teknik detaylar
     #otomatik olarak her göreve benzersiz bir UUID atar
     id: UUID = field(default_factory=uuid4)
     #oluşturlan her görev opending beklmede başlar
@@ -19,6 +21,6 @@ class Task:
     retry_count:int=0
     #görevin sisteme kayıt edildiği tarih ve saati otomatik kaydeder
     created_at: datetime = field(default_factory=lambda:datetime.now(UTC))
-    idempotency_key: Optional[str] = None
-    started_at:Optional[datetime]=None
-    request_id: Optional[str] = None
+    idempotency_key: str | None = None
+    started_at:datetime | None=None
+    request_id: str | None = None

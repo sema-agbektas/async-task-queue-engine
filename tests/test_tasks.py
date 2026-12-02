@@ -1,18 +1,20 @@
-import pytest
-from uuid import uuid4
 from unittest.mock import AsyncMock
-from httpx import AsyncClient, ASGITransport
+from uuid import uuid4
+
+import pytest
+from httpx import ASGITransport, AsyncClient
 
 from src.api.app import app
-from src.core.dependencies import get_repository, get_create_task,get_current_user
+from src.core.dependencies import get_create_task, get_current_user, get_repository
 from src.domain.entities.task import Task
-from src.domain.enums.task_status import TaskStatus
 from src.domain.entities.user import User
+from src.domain.enums.task_status import TaskStatus
+
 USER_ID = str(uuid4())
 
 
 def make_task(**kwargs):
-    defaults = dict(title="Test", user_id=uuid4(), payload={})
+    defaults = {"title": "Test", "user_id": uuid4(), "payload": {}}
     defaults.update(kwargs)
     return Task(**defaults)
 

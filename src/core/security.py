@@ -1,6 +1,8 @@
+from datetime import UTC, datetime, timedelta
+
 import bcrypt
-from jose import jwt, JWTError
-from datetime import datetime, timedelta, UTC
+from jose import JWTError, jwt
+
 from src.core.config import settings
 
 SECRET_KEY = settings.SECRET_KEY

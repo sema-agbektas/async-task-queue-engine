@@ -1,7 +1,9 @@
-from src.application.interfaces.task_repository import TaskRepository 
-from src.domain.entities.task import Task
 import redis.asyncio as aioredis
 from sqlalchemy.exc import IntegrityError
+
+from src.application.interfaces.task_repository import TaskRepository
+from src.domain.entities.task import Task
+
 QUEUE_NAME = "task_queue"
 
 class CreateTask:

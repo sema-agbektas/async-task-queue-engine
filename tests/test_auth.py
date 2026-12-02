@@ -1,6 +1,7 @@
-import pytest
 from unittest.mock import AsyncMock
-from httpx import AsyncClient, ASGITransport
+
+import pytest
+from httpx import ASGITransport, AsyncClient
 
 from src.api.app import app
 from src.core.dependencies import get_user_repository

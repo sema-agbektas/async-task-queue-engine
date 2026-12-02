@@ -1,6 +1,9 @@
-from abc import abstractmethod, ABC
-from src.domain.entities.task import Task
+from abc import ABC, abstractmethod
 from uuid import UUID
+
+from src.domain.entities.task import Task
+
+
 class TaskRepository(ABC):
     """
     Görev (Task) veritabanı işlemleri için standart bir arayüz (interface) tanımlar.
@@ -12,7 +15,6 @@ class TaskRepository(ABC):
         Yeni bir görev kaydeder.
         :param task: Kaydedilecek olan Task varlığı (entity).
         """
-        pass
 
     @abstractmethod
     def get_by_id(self, task_id:UUID):
@@ -21,7 +23,6 @@ class TaskRepository(ABC):
         :param task_id: Sorgulanacak görevin benzersiz UUID'si.
         :return: Bulunan Task nesnesini döner.
         """
-        pass
     
     @abstractmethod
     def update(self,task:Task):
@@ -29,7 +30,6 @@ class TaskRepository(ABC):
         Mevcut bir görevin bilgilerini günceller.
         :param task: Güncel bilgileri içeren Task nesnesi.
         """
-        pass
 
     @abstractmethod
     def delete(self,task_id:UUID):
@@ -37,11 +37,9 @@ class TaskRepository(ABC):
         Bir görevi sistemden tamamen siler.
         :param task_id: Silinecek görevin benzersiz UUID'si.
         """
-        pass
     @abstractmethod
     def get_all(self):
       """Tüm görevleri listeler."""
-      pass
 
     @abstractmethod
     def get_by_user_id(self,user_id:UUID, limit: int = 20, offset: int = 0):
@@ -49,7 +47,6 @@ class TaskRepository(ABC):
         Belirli bir kullanıcıya ait tüm görevleri listeler.
         :param user_id: Görevleri listelenecek kullanıcının UUID'si.
         """
-        pass
 
     @abstractmethod
     async def get_by_idempotency_key(self,idempotency_key: str) -> Task|None:

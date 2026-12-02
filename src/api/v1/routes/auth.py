@@ -1,7 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException
+
 from src.api.v1.schemas.auth_schema import RegisterRequest
-from src.core.security import get_password_hash, verify_password, create_access_token
 from src.core.dependencies import get_user_repository
+from src.core.security import create_access_token, get_password_hash, verify_password
+
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 

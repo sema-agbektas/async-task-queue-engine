@@ -1,7 +1,10 @@
-from sqlalchemy.orm import DeclarativeBase
-from sqlalchemy import Column,String,Integer,DateTime,JSON
-from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from uuid import uuid4
+
+from sqlalchemy import JSON, Column, DateTime, Integer, String
+from sqlalchemy.dialects.postgresql import UUID as PGUUID
+from sqlalchemy.orm import DeclarativeBase
+
+
 class Base(DeclarativeBase):
     pass
 

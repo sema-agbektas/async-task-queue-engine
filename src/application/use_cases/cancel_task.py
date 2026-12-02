@@ -1,7 +1,7 @@
-from src.domain.exceptions.domain_exceptions import TaskNotFoundError
-from src.application.interfaces.task_repository import TaskRepository
-from src.domain.entities.task import Task
 from src.domain.enums.task_status import TaskStatus
+from src.domain.exceptions.domain_exceptions import TaskNotFoundError
+
+
 class CancelTask:
     def __init__(self,task_repository):
         self.task_repository=task_repository

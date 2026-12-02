@@ -1,8 +1,10 @@
-import pytest
-from unittest.mock import AsyncMock,patch
+from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
+import pytest
+
 from src.worker import process_task
+
 
 @pytest.mark.asyncio
 async def test_process_task_not_found():
@@ -123,7 +125,6 @@ async def test_process_task_skips_when_claim_fails():
 @pytest.mark.asyncio
 async def test_process_task_does_not_overwrite_cancelled_task():
     from src.domain.entities.task import Task
-    from src.domain.enums.task_status import TaskStatus
 
     task = Task(title="Test", user_id=uuid4(), payload={})
     mock_repo = AsyncMock()

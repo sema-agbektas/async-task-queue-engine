@@ -1,6 +1,6 @@
-from src.application.interfaces.task_repository import TaskRepository
-from src.domain.entities.task import Task
 from src.domain.exceptions.domain_exceptions import TaskNotFoundError
+
+
 class GetTaskStatus:
     def __init__(self,task_repository):
         self.task_repository = task_repository

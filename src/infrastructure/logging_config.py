@@ -1,10 +1,7 @@
 import json
 import logging
 from contextvars import ContextVar
-from datetime import datetime, timezone
-import os
-import socket
-
+from datetime import UTC, datetime
 
 task_id_var: ContextVar[str | None] = ContextVar("task_id", default=None)
 worker_id_var: ContextVar[str | None] = ContextVar("worker_id", default=None)
@@ -13,7 +10,7 @@ request_id_var: ContextVar[str | None] = ContextVar("request_id", default=None)
 class JsonFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
         log = {
-            "time": datetime.now(timezone.utc).isoformat(),
+            "time": datetime.now(UTC).isoformat(),
             "level": record.levelname,
             "logger": record.name,
             "message": record.getMessage(),

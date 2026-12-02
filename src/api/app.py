@@ -1,16 +1,20 @@
-from fastapi import FastAPI,Request
-from contextlib import asynccontextmanager
-import redis.asyncio as aioredis
-from src.core.config import settings
-from src.api.v1.routes.task import router
-from src.api.v1.routes.auth import router as auth_router
-from fastapi.responses import JSONResponse
-from src.domain.exceptions.domain_exceptions import TaskNotFoundError
 import logging
 import time
 import uuid
-from src.infrastructure.logging_config import setup_logging, request_id_var
+from contextlib import asynccontextmanager
+
+import redis.asyncio as aioredis
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from prometheus_client import make_asgi_app
+
+from src.api.v1.routes.auth import router as auth_router
+from src.api.v1.routes.task import router
+from src.core.config import settings
+from src.domain.exceptions.domain_exceptions import TaskNotFoundError
+from src.infrastructure.logging_config import request_id_var, setup_logging
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.redis = await aioredis.from_url(settings.REDIS_URL)
