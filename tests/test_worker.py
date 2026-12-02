@@ -138,3 +138,8 @@ async def test_process_task_does_not_overwrite_cancelled_task():
 
     mock_repo.finish_task.assert_called_once()
     mock_repo.update.assert_not_called()
+
+
+
+def test_ci_should_fail():
+    assert 1 == 2
