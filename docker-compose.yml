@@ -1,4 +1,4 @@
-version: "3.8"
+
 
 services:
   db:
@@ -9,12 +9,12 @@ services:
       POSTGRES_DB: taskengine
     ports:
       - "5433:5432"
-  
+
   redis:
     image: redis:7
     ports:
       - "6379:6379"
-    
+
   api:
     build: .
     command: uvicorn src.api.app:app --host 0.0.0.0 --port 8000 --reload
@@ -29,12 +29,13 @@ services:
   worker:
     build: .
     command: python -m src.worker
+    expose:
+      - "9100"
     env_file:
       - .env
     depends_on:
       - db
-    ports:
-      - "9100:9100"  # Prometheus metrics server için port
+      - redis
 
   prometheus:
     image: prom/prometheus

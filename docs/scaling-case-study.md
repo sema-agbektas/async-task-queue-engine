@@ -43,3 +43,4 @@ Throughput scaled linearly. Across 1,000 tasks, the total completed count was ex
 - The load generator ran in the same container as the API and shared its CPU.
 - Linear scaling holds while the database and Redis have spare capacity; at higher worker counts the database connection pool would become the next bottleneck.
 - Worker counters reset on restart; Prometheus history covers this.
+- The concurrency limit in the load test was client-side only. The API itself has no rate limiting or server-side concurrency limit; under uncontrolled load it would slow down and eventually return errors.
